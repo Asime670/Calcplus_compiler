@@ -823,3 +823,232 @@ int codegen_emit_expr(CGExpr *expr,
             return -1;
     }
 }
+
+/* =========================================================================
+ * Target Pseudo-Assembly Emission (Activation Frames, Statements, Program)
+ * ========================================================================= */
+
+static const char *type_label(CGDataType type)
+{
+    switch (type) {
+        case CG_TYPE_INT:   return "int";
+        case CG_TYPE_FLOAT: return "float";
+        case CG_TYPE_BOOL:  return "bool";
+        default:            return "unknown";
+    }
+}
+
+static void emit_store_var(const char *name,
+                           int src_reg,
+                           const CGFrame *frame,
+                           FILE *out)
+{
+    char operand[CODEGEN_MAX_NAME + 16];
+    int in_frame = 0;
+
+    format_var_operand(frame, name, operand, sizeof(operand), &in_frame);
+    if (in_frame) {
+        fprintf(out, "    STORE %s, R%d      ; %s\n", operand, src_reg, name);
+    } else {
+        fprintf(out, "    STORE %s, R%d\n", operand, src_reg);
+    }
+}
+
+static void emit_frame_prologue(const CGFunction *func,
+                                const CGFrame *frame,
+                                FILE *out)
+{
+    fprintf(out,
+            "; --- Function %s (params: %zu, locals: %d bytes) ---\n",
+            func->name,
+            func->param_count,
+            frame->local_bytes);
+    fprintf(out, "FUNC %s:\n", func->name);
+    fprintf(out, "    PUSH FP           ; save caller frame pointer\n");
+    fprintf(out, "    MOV FP, SP        ; establish activation frame\n");
+    if (frame->local_bytes > 0) {
+        fprintf(out,
+                "    SUB SP, SP, #%d   ; allocate local variables\n",
+                frame->local_bytes);
+    }
+}
+
+static void emit_frame_epilogue(const CGFrame *frame, FILE *out)
+{
+    if (frame != NULL && frame->local_bytes > 0) {
+        fprintf(out, "    MOV SP, FP        ; release local variables\n");
+    }
+    fprintf(out, "    POP FP            ; restore caller frame pointer\n");
+    fprintf(out, "    RET\n");
+}
+
+static int emit_stmt(const CGStmt *stmt,
+                     const CGFrame *frame,
+                     FILE *out,
+                     int num_regs,
+                     int in_function)
+{
+    int reg;
+
+    if (stmt == NULL) {
+        return 0;
+    }
+
+    switch (stmt->kind) {
+        case CG_STMT_VAR_DECL:
+            if (stmt->expr != NULL) {
+                reg = codegen_emit_expr(stmt->expr, frame, out, num_regs, 0);
+                if (reg < 0) {
+                    return 0;
+                }
+                emit_store_var(stmt->target_name, reg, frame, out);
+            }
+            return 1;
+
+        case CG_STMT_ASSIGN:
+            reg = codegen_emit_expr(stmt->expr, frame, out, num_regs, 0);
+            if (reg < 0) {
+                return 0;
+            }
+            emit_store_var(stmt->target_name, reg, frame, out);
+            return 1;
+
+        case CG_STMT_PRINT:
+            reg = codegen_emit_expr(stmt->expr, frame, out, num_regs, 0);
+            if (reg < 0) {
+                return 0;
+            }
+            fprintf(out,
+                    "    SYSCALL_PRINT R%d ; %s\n",
+                    reg,
+                    type_label(stmt->expr->data_type));
+            return 1;
+
+        case CG_STMT_RETURN:
+            if (stmt->expr != NULL) {
+                reg = codegen_emit_expr(stmt->expr, frame, out, num_regs, 0);
+                if (reg < 0) {
+                    return 0;
+                }
+                if (reg != 0) {
+                    fprintf(out, "    MOV R0, R%d\n", reg);
+                }
+            }
+            if (in_function) {
+                emit_frame_epilogue(frame, out);
+            } else {
+                fprintf(out, "    RET\n");
+            }
+            return 1;
+
+        case CG_STMT_EXPR:
+            reg = codegen_emit_expr(stmt->expr, frame, out, num_regs, 0);
+            return (reg >= 0) ? 1 : 0;
+
+        default:
+            return 0;
+    }
+}
+
+int codegen_emit_function(const CGFunction *func, FILE *out, int num_regs)
+{
+    CGFrame frame;
+    size_t i;
+    int has_explicit_return = 0;
+
+    if (func == NULL || out == NULL || num_regs < 2) {
+        return 0;
+    }
+
+    cg_frame_init(&frame);
+    if (!cg_frame_build(&frame, func)) {
+        return 0;
+    }
+
+    emit_frame_prologue(func, &frame, out);
+
+    for (i = 0; i < func->body_count; i++) {
+        if (!emit_stmt(func->body[i], &frame, out, num_regs, 1)) {
+            cg_frame_free(&frame);
+            return 0;
+        }
+    }
+
+    if (func->body_count > 0 && func->body[func->body_count - 1] != NULL &&
+        func->body[func->body_count - 1]->kind == CG_STMT_RETURN) {
+        has_explicit_return = 1;
+    }
+    if (!has_explicit_return) {
+        emit_frame_epilogue(&frame, out);
+    }
+
+    cg_frame_free(&frame);
+    return 1;
+}
+
+int codegen_generate_program(const CGProgram *program, FILE *out, int num_regs)
+{
+    size_t i;
+    int has_main_return = 0;
+
+    if (program == NULL || out == NULL || num_regs < 2) {
+        return 0;
+    }
+
+    fprintf(out,
+            "; ============================================================\n"
+            "; CALC+ Target Pseudo-Assembly (Sethi-Ullman, %d registers)\n"
+            "; ============================================================\n\n",
+            num_regs);
+
+    for (i = 0; i < program->function_count; i++) {
+        if (!codegen_emit_function(program->functions[i], out, num_regs)) {
+            return 0;
+        }
+        fprintf(out, "\n");
+    }
+
+    if (program->main_stmt_count > 0) {
+        fprintf(out, "MAIN:\n");
+        for (i = 0; i < program->main_stmt_count; i++) {
+            if (!emit_stmt(program->main_stmts[i], NULL, out, num_regs, 0)) {
+                return 0;
+            }
+        }
+        if (program->main_stmts[program->main_stmt_count - 1] != NULL &&
+            program->main_stmts[program->main_stmt_count - 1]->kind == CG_STMT_RETURN) {
+            has_main_return = 1;
+        }
+        if (!has_main_return) {
+            fprintf(out, "    RET\n");
+        }
+    }
+
+    return 1;
+}
+
+int codegen_generate_to_file(const CGProgram *program,
+                             const char *filename,
+                             int num_regs)
+{
+    FILE *out;
+    int ok;
+
+    if (program == NULL || filename == NULL) {
+        return 0;
+    }
+
+    out = fopen(filename, "w");
+    if (out == NULL) {
+        return 0;
+    }
+
+    ok = codegen_generate_program(program, out, num_regs);
+    if (ferror(out)) {
+        ok = 0;
+    }
+    if (fclose(out) != 0) {
+        ok = 0;
+    }
+    return ok;
+}
