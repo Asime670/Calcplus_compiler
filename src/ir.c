@@ -13,10 +13,13 @@
  * 3. Generate unique temporary variables.
  * 4. Store quadruple instructions.
  *
- * Postfix conversion and complete TAC generation will be
- * implemented in subsequent milestones.
- */
+//  postfix convertion is implemented in this file using the
+//  shunting yard algorithm.
 
+//  complete three-Address Code (TAC) generation will be
+// implementated in subsequent milestones.
+
+#include <ctype.h>
 #include "ir.h"
 #include <string.h>
 #include <stdint.h>
@@ -224,4 +227,474 @@ int ir_add_quad(IRProgram *program,
     program->count++;
 
     return 1;
+}
+
+
+/*
+ * POSTFIX CONVERSION
+ * ==================
+ *
+ * The following functions implement the Shunting Yard algorithm.
+ * This algorithm converts infix expressions into postfix notation
+ * while respecting operator precedence and associativity.
+ *
+ * Example:
+ * Infix:  a + b * c
+ * Postfix: a b c * +
+ */
+
+
+/*
+ * operator_precedence()
+ * ---------------------
+ * Returns the precedence level of an operator.
+ *
+ * Operators with higher precedence are evaluated first.
+ *
+ * Precedence levels:
+ *     ||                 1
+ *     &&                 2
+ *     ==, !=             3
+ *     <, >, <=, >=       4
+ *     +, -               5
+ *     *, /, %            6
+ *     Unary operators    7
+ *     ^                  8
+ */
+static int operator_precedence(const char *op)
+{
+    if (strcmp(op, "||") == 0) return 1;
+    if (strcmp(op, "&&") == 0) return 2;
+
+    if (strcmp(op, "==") == 0 ||
+        strcmp(op, "!=") == 0) return 3;
+
+    if (strcmp(op, "<") == 0 ||
+        strcmp(op, ">") == 0 ||
+        strcmp(op, "<=") == 0 ||
+        strcmp(op, ">=") == 0) return 4;
+
+    if (strcmp(op, "+") == 0 ||
+        strcmp(op, "-") == 0) return 5;
+
+    if (strcmp(op, "*") == 0 ||
+        strcmp(op, "/") == 0 ||
+        strcmp(op, "%") == 0) return 6;
+
+    if (strcmp(op, "u-") == 0 ||
+        strcmp(op, "u+") == 0 ||
+        strcmp(op, "!") == 0) return 7;
+
+    if (strcmp(op, "^") == 0) return 8;
+
+    return 0;
+}
+
+
+/*
+ * is_right_associative()
+ * ----------------------
+ * Determines whether an operator is right-associative.
+ *
+ * Exponentiation and unary operators are right-associative.
+ * Other supported binary operators are left-associative.
+ */
+static int is_right_associative(const char *op)
+{
+    return strcmp(op, "^") == 0 ||
+           strcmp(op, "u-") == 0 ||
+           strcmp(op, "u+") == 0 ||
+           strcmp(op, "!") == 0;
+}
+
+
+/*
+ * append_token()
+ * --------------
+ * Appends a token to the postfix output buffer.
+ *
+ * A space is inserted between tokens to make the resulting
+ * postfix expression easy to read and process.
+ *
+ * output      - Destination buffer.
+ * output_size - Total capacity of the buffer.
+ * output_len  - Current number of characters in the output.
+ * token       - Token to append.
+ *
+ * Returns 1 on success and 0 if there is insufficient space.
+ */
+static int append_token(char *output,
+                        size_t output_size,
+                        size_t *output_len,
+                        const char *token)
+{
+    size_t token_len = strlen(token);
+    size_t separator = (*output_len > 0) ? 1 : 0;
+
+    if (separator + token_len + 1 > output_size - *output_len) {
+        return 0;
+    }
+
+    if (separator) {
+        output[(*output_len)++] = ' ';
+    }
+
+    memcpy(output + *output_len, token, token_len);
+    *output_len += token_len;
+    output[*output_len] = '\0';
+
+    return 1;
+}
+
+
+/*
+ * ir_generate_postfix()
+ * ---------------------
+ * Converts a textual infix expression into postfix notation.
+ *
+ * The function uses the Shunting Yard algorithm:
+ *
+ * 1. Operands are sent directly to the output.
+ * 2. Operators are temporarily stored on a stack.
+ * 3. Higher-precedence operators are processed first.
+ * 4. Parentheses control the order of evaluation.
+ * 5. Remaining operators are transferred to the output.
+ *
+ * Supported operands:
+ *     Variable names and numeric literals.
+ *
+ * Supported operators:
+ *     +  -  *  /  %  ^
+ *     <  >  <= >= == !=
+ *     && ||
+ *     Unary +, unary -, !
+ *
+ * Returns:
+ *     A dynamically allocated postfix string on success.
+ *     NULL if the expression is invalid or memory allocation fails.
+ *
+ * IMPORTANT:
+ *     The caller must release the returned string using free().
+ */
+char *ir_generate_postfix(const char *infix)
+{
+    if (infix == NULL) {
+        return NULL;
+    }
+
+    size_t length = strlen(infix);
+
+    if (length == 0 ||
+        length > (SIZE_MAX - 2) / 2 ||
+        length >= SIZE_MAX / sizeof(char[3]) - 1) {
+        return NULL;
+    }
+
+    /* Allocate space for the postfix result. */
+    size_t output_size = (length * 2) + 2;
+    char *output = malloc(output_size);
+
+    /* Allocate an operator stack based on input length. */
+    char (*stack)[3] = malloc((length + 1) * sizeof(*stack));
+
+    if (output == NULL || stack == NULL) {
+        free(output);
+        free(stack);
+        return NULL;
+    }
+
+    output[0] = '\0';
+
+    size_t output_len = 0;
+    size_t top = 0;
+    size_t i = 0;
+
+    /* Tracks whether the next token should be an operand. */
+    int expect_operand = 1;
+    int has_token = 0;
+
+    while (i < length) {
+
+        unsigned char current = (unsigned char)infix[i];
+
+        /* Ignore whitespace between tokens. */
+        if (isspace(current)) {
+            i++;
+            continue;
+        }
+
+        /*
+         * OPERAND HANDLING
+         * ----------------
+         * Recognize identifiers and numeric literals.
+         */
+        if (isalpha(current) || current == '_' ||
+            isdigit(current) ||
+            (current == '.' &&
+             isdigit((unsigned char)infix[i + 1]))) {
+
+            if (!expect_operand) {
+                goto invalid_expression;
+            }
+
+            size_t start = i;
+
+            /* Recognize variable names. */
+            if (isalpha(current) || current == '_') {
+
+                i++;
+
+                while (isalnum((unsigned char)infix[i]) ||
+                       infix[i] == '_') {
+                    i++;
+                }
+
+            } else {
+
+                /* Recognize integer and decimal numbers. */
+                while (isdigit((unsigned char)infix[i])) {
+                    i++;
+                }
+
+                if (infix[i] == '.') {
+                    i++;
+
+                    while (isdigit((unsigned char)infix[i])) {
+                        i++;
+                    }
+                }
+
+                /* Recognize an optional scientific exponent. */
+                if (infix[i] == 'e' || infix[i] == 'E') {
+
+                    i++;
+
+                    if (infix[i] == '+' || infix[i] == '-') {
+                        i++;
+                    }
+
+                    if (!isdigit((unsigned char)infix[i])) {
+                        goto invalid_expression;
+                    }
+
+                    while (isdigit((unsigned char)infix[i])) {
+                        i++;
+                    }
+                }
+            }
+
+            size_t token_len = i - start;
+
+            char *token = malloc(token_len + 1);
+
+            if (token == NULL) {
+                goto invalid_expression;
+            }
+
+            memcpy(token, infix + start, token_len);
+            token[token_len] = '\0';
+
+            int success = append_token(
+                output, output_size, &output_len, token
+            );
+
+            free(token);
+
+            if (!success) {
+                goto invalid_expression;
+            }
+
+            expect_operand = 0;
+            has_token = 1;
+            continue;
+        }
+
+        /*
+         * OPENING PARENTHESIS
+         * -------------------
+         * Push '(' onto the operator stack.
+         */
+        if (current == '(') {
+
+            if (!expect_operand || top >= length + 1) {
+                goto invalid_expression;
+            }
+
+            strcpy(stack[top++], "(");
+
+            expect_operand = 1;
+            has_token = 1;
+            i++;
+            continue;
+        }
+
+        /*
+         * CLOSING PARENTHESIS
+         * -------------------
+         * Pop operators until the matching '(' is found.
+         */
+        if (current == ')') {
+
+            if (expect_operand) {
+                goto invalid_expression;
+            }
+
+            while (top > 0 && strcmp(stack[top - 1], "(") != 0) {
+
+                if (!append_token(output, output_size,
+                                  &output_len, stack[--top])) {
+                    goto invalid_expression;
+                }
+            }
+
+            if (top == 0) {
+                goto invalid_expression;
+            }
+
+            /* Remove the matching opening parenthesis. */
+            top--;
+
+            expect_operand = 0;
+            i++;
+            continue;
+        }
+
+        /*
+         * OPERATOR HANDLING
+         * -----------------
+         * Recognize single-character and two-character operators.
+         */
+        char op[3] = {0};
+        size_t operator_length = 1;
+
+        if (i + 1 < length) {
+
+            char pair[3] = {infix[i], infix[i + 1], '\0'};
+
+            if (strcmp(pair, "==") == 0 ||
+                strcmp(pair, "!=") == 0 ||
+                strcmp(pair, "<=") == 0 ||
+                strcmp(pair, ">=") == 0 ||
+                strcmp(pair, "&&") == 0 ||
+                strcmp(pair, "||") == 0) {
+
+                strcpy(op, pair);
+                operator_length = 2;
+            }
+        }
+
+        if (operator_length == 1) {
+
+            if (strchr("+-*/%^<>!", current) == NULL) {
+                goto invalid_expression;
+            }
+
+            op[0] = (char)current;
+            op[1] = '\0';
+        }
+
+        /*
+         * Identify unary operators when an operand is expected.
+         */
+        if (expect_operand) {
+
+            if (strcmp(op, "+") == 0) {
+                strcpy(op, "u+");
+            } else if (strcmp(op, "-") == 0) {
+                strcpy(op, "u-");
+            } else if (strcmp(op, "!") != 0) {
+                goto invalid_expression;
+            }
+
+            if (top >= length + 1) {
+                goto invalid_expression;
+            }
+
+            /*
+             * Prefix unary operators are pushed directly.
+             * This also correctly handles expressions such as
+             * a ^ -b and -a ^ b.
+             */
+            strcpy(stack[top++], op);
+
+        } else {
+
+            if (strcmp(op, "!") == 0) {
+                goto invalid_expression;
+            }
+
+            int current_precedence = operator_precedence(op);
+
+            if (current_precedence == 0) {
+                goto invalid_expression;
+            }
+
+            /*
+             * Move operators with higher precedence to output.
+             * Equal precedence is also popped for left-associative
+             * operators, but not for right-associative operators.
+             */
+            while (top > 0 &&
+                   strcmp(stack[top - 1], "(") != 0) {
+
+                int stack_precedence =
+                    operator_precedence(stack[top - 1]);
+
+                if (stack_precedence > current_precedence ||
+                    (stack_precedence == current_precedence &&
+                     !is_right_associative(op))) {
+
+                    if (!append_token(output, output_size,
+                                      &output_len, stack[--top])) {
+                        goto invalid_expression;
+                    }
+
+                } else {
+                    break;
+                }
+            }
+
+            if (top >= length + 1) {
+                goto invalid_expression;
+            }
+
+            strcpy(stack[top++], op);
+        }
+
+        expect_operand = 1;
+        i += operator_length;
+    }
+
+    /* Reject empty or incomplete expressions. */
+    if (!has_token || expect_operand) {
+        goto invalid_expression;
+    }
+
+    /*
+     * Transfer all remaining operators to the output.
+     * An opening parenthesis at this stage indicates a mismatch.
+     */
+    while (top > 0) {
+
+        if (strcmp(stack[top - 1], "(") == 0) {
+            goto invalid_expression;
+        }
+
+        if (!append_token(output, output_size,
+                          &output_len, stack[--top])) {
+            goto invalid_expression;
+        }
+    }
+
+    free(stack);
+    return output;
+
+
+invalid_expression:
+
+    /* Release all temporary memory before reporting failure. */
+    free(stack);
+    free(output);
+
+    return NULL;
 }
