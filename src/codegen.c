@@ -597,3 +597,229 @@ int cg_frame_build(CGFrame *frame, const CGFunction *func)
 
     return 1;
 }
+
+/* =========================================================================
+ * Target Pseudo-Assembly Emission (Expressions)
+ * ========================================================================= */
+
+static const char *binop_mnemonic(CGBinOp op)
+{
+    switch (op) {
+        case CG_OP_ADD: return "ADD";
+        case CG_OP_SUB: return "SUB";
+        case CG_OP_MUL: return "MUL";
+        case CG_OP_DIV: return "DIV";
+        case CG_OP_EQ:  return "CMP_EQ";
+        case CG_OP_LT:  return "CMP_LT";
+        case CG_OP_GT:  return "CMP_GT";
+        default:        return "OP_UNKNOWN";
+    }
+}
+
+static void format_var_operand(const CGFrame *frame,
+                               const char *name,
+                               char *buf,
+                               size_t buf_size,
+                               int *in_frame)
+{
+    const CGFrameSlot *slot = cg_frame_lookup(frame, name);
+    if (slot != NULL) {
+        if (in_frame != NULL) {
+            *in_frame = 1;
+        }
+        if (slot->fp_offset >= 0) {
+            snprintf(buf, buf_size, "[FP+%d]", slot->fp_offset);
+        } else {
+            snprintf(buf, buf_size, "[FP%d]", slot->fp_offset);
+        }
+    } else {
+        if (in_frame != NULL) {
+            *in_frame = 0;
+        }
+        snprintf(buf, buf_size, "%s", (name != NULL) ? name : "");
+    }
+}
+
+static int emit_leaf(const CGExpr *expr,
+                     const CGFrame *frame,
+                     FILE *out,
+                     int target_reg)
+{
+    char operand[CODEGEN_MAX_NAME + 16];
+    int in_frame = 0;
+
+    switch (expr->kind) {
+        case CG_EXPR_INT_LIT:
+            fprintf(out, "    LOAD R%d, #%d\n", target_reg, expr->as.int_val);
+            return target_reg;
+
+        case CG_EXPR_FLOAT_LIT:
+            fprintf(out, "    LOAD R%d, #%.6g\n", target_reg, expr->as.float_val);
+            return target_reg;
+
+        case CG_EXPR_BOOL_LIT:
+            fprintf(out, "    LOAD R%d, #%d\n", target_reg, expr->as.bool_val ? 1 : 0);
+            return target_reg;
+
+        case CG_EXPR_VAR:
+            format_var_operand(frame,
+                               expr->as.var_name,
+                               operand,
+                               sizeof(operand),
+                               &in_frame);
+            if (in_frame) {
+                fprintf(out,
+                        "    LOAD R%d, %s      ; %s\n",
+                        target_reg,
+                        operand,
+                        expr->as.var_name);
+            } else {
+                fprintf(out, "    LOAD R%d, %s\n", target_reg, operand);
+            }
+            return target_reg;
+
+        default:
+            return -1;
+    }
+}
+
+static int emit_call(const CGExpr *expr,
+                     const CGFrame *frame,
+                     FILE *out,
+                     int num_regs,
+                     int base_reg)
+{
+    int r;
+    size_t i;
+
+    /* Preserve any live registers [0..base_reg-1] across the call */
+    for (r = 0; r < base_reg; r++) {
+        fprintf(out, "    PUSH R%d          ; save live register\n", r);
+    }
+
+    /* Push arguments right-to-left so arg 0 ends up at [FP+8] */
+    for (i = expr->as.call.arg_count; i > 0; i--) {
+        int arg_reg = codegen_emit_expr(expr->as.call.args[i - 1],
+                                        frame,
+                                        out,
+                                        num_regs,
+                                        0);
+        if (arg_reg < 0) {
+            return -1;
+        }
+        fprintf(out, "    PUSH R%d          ; arg %zu\n", arg_reg, i - 1);
+    }
+
+    fprintf(out,
+            "    CALL %s, %zu\n",
+            expr->as.call.func_name,
+            expr->as.call.arg_count);
+
+    if (expr->as.call.arg_count > 0) {
+        fprintf(out,
+                "    ADD SP, SP, #%zu  ; clean pushed args\n",
+                expr->as.call.arg_count * (size_t)CODEGEN_WORD_SIZE);
+    }
+
+    if (base_reg > 0) {
+        fprintf(out, "    MOV R%d, R0\n", base_reg);
+        for (r = base_reg - 1; r >= 0; r--) {
+            fprintf(out, "    POP R%d           ; restore live register\n", r);
+        }
+    }
+
+    return base_reg;
+}
+
+static int emit_binop(const CGExpr *expr,
+                      const CGFrame *frame,
+                      FILE *out,
+                      int num_regs,
+                      int base_reg)
+{
+    CGExpr *left = expr->as.binop.left;
+    CGExpr *right = expr->as.binop.right;
+    int avail = num_regs - base_reg;
+    int l_su = left->su_label;
+    int r_su = right->su_label;
+    int l_reg;
+    int r_reg;
+    const char *op = binop_mnemonic(expr->as.binop.op);
+
+    if (avail < 2) {
+        return -1;
+    }
+
+    if (expr->su_label > avail) {
+        /* Not enough free registers: evaluate right, spill it, then left */
+        r_reg = codegen_emit_expr(right, frame, out, num_regs, base_reg);
+        if (r_reg < 0) {
+            return -1;
+        }
+        fprintf(out, "    PUSH R%d          ; spill intermediate\n", r_reg);
+
+        l_reg = codegen_emit_expr(left, frame, out, num_regs, base_reg);
+        if (l_reg < 0) {
+            return -1;
+        }
+        fprintf(out, "    POP R%d           ; restore spilled value\n", base_reg + 1);
+        fprintf(out, "    %s R%d, R%d, R%d\n", op, base_reg, l_reg, base_reg + 1);
+    } else if (r_su > l_su) {
+        /* Sethi-Ullman: evaluate the subtree needing more registers first */
+        r_reg = codegen_emit_expr(right, frame, out, num_regs, base_reg);
+        if (r_reg < 0) {
+            return -1;
+        }
+        l_reg = codegen_emit_expr(left, frame, out, num_regs, base_reg + 1);
+        if (l_reg < 0) {
+            return -1;
+        }
+        fprintf(out, "    %s R%d, R%d, R%d\n", op, base_reg, l_reg, r_reg);
+    } else {
+        /* Left needs >= registers as right: evaluate left first */
+        l_reg = codegen_emit_expr(left, frame, out, num_regs, base_reg);
+        if (l_reg < 0) {
+            return -1;
+        }
+        r_reg = codegen_emit_expr(right, frame, out, num_regs, base_reg + 1);
+        if (r_reg < 0) {
+            return -1;
+        }
+        fprintf(out, "    %s R%d, R%d, R%d\n", op, base_reg, l_reg, r_reg);
+    }
+
+    return base_reg;
+}
+
+int codegen_emit_expr(CGExpr *expr,
+                      const CGFrame *frame,
+                      FILE *out,
+                      int num_regs,
+                      int base_reg)
+{
+    if (expr == NULL || out == NULL || num_regs < 2 ||
+        base_reg < 0 || base_reg >= num_regs) {
+        return -1;
+    }
+
+    if (expr->su_label <= 0 && codegen_label_sethi_ullman(expr) <= 0) {
+        return -1;
+    }
+
+    switch (expr->kind) {
+        case CG_EXPR_INT_LIT:
+        case CG_EXPR_FLOAT_LIT:
+        case CG_EXPR_BOOL_LIT:
+        case CG_EXPR_VAR:
+            return emit_leaf(expr, frame, out, base_reg);
+
+        case CG_EXPR_CALL:
+            return emit_call(expr, frame, out, num_regs, base_reg);
+
+        case CG_EXPR_BINOP:
+            return emit_binop(expr, frame, out, num_regs, base_reg);
+
+        default:
+            return -1;
+    }
+}
