@@ -45,6 +45,14 @@ int main(void)
     failures += run_postfix_test("(a + b) * c", "a b + c *");
     failures += run_postfix_test("a - b / c", "a b c / -");
 
+    /* Test left-to-right associativity */
+failures += run_postfix_test("a - b - c", "a b - c -");
+failures += run_postfix_test("a / b * c", "a b / c *");
+
+/* Test nested and overriding parentheses */
+failures += run_postfix_test("a * (b + c)", "a b c + *");
+failures += run_postfix_test("((a + b) * (c - d))", "a b + c d - *");
+
     printf("\n========================\n");
 
     if (failures == 0) {
