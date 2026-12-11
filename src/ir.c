@@ -698,3 +698,113 @@ invalid_expression:
 
     return NULL;
 }
+
+
+
+/* =========================================
+   TERMINAL OUTPUT FUNCTIONS
+   ========================================= */
+
+/* Display a postfix expression in the terminal. */
+void ir_print_postfix(const char *postfix)
+{
+    if (postfix == NULL) {
+        printf("Postfix: Invalid expression\n");
+        return;
+    }
+
+    printf("Postfix: %s\n", postfix);
+}
+
+/* Display all quadruples in the terminal. */
+void ir_print_quadruples(const IRProgram *program)
+{
+    if (program == NULL) {
+        printf("No IR program available.\n");
+        return;
+    }
+
+    printf("\nTHREE-ADDRESS CODE (QUADRUPLES)\n");
+    printf("---------------------------------------------\n");
+    printf("No.\tOperator\tArg1\tArg2\tResult\n");
+    printf("---------------------------------------------\n");
+
+    for (size_t i = 0; i < program->count; i++) {
+        const Quadruple *quad = &program->items[i];
+
+        printf("%zu\t%s\t\t%s\t%s\t%s\n",
+               i + 1,
+               quad->op,
+               quad->arg1,
+               quad->arg2,
+               quad->result);
+    }
+}
+
+/* =========================================
+   FILE OUTPUT FUNCTIONS
+   ========================================= */
+
+/* Save a postfix expression to a file. */
+int ir_write_postfix(const char *postfix, const char *filename)
+{
+    if (postfix == NULL || filename == NULL) {
+        return 0;
+    }
+
+    FILE *file = fopen(filename, "w");
+
+    if (file == NULL) {
+        return 0;
+    }
+
+    int success = fprintf(file, "Postfix: %s\n", postfix) >= 0;
+
+    if (fclose(file) != 0) {
+        success = 0;
+    }
+
+    return success;
+}
+
+/* Save generated quadruples to a file. */
+int ir_write_quadruples(
+    const IRProgram *program,
+    const char *filename)
+{
+    if (program == NULL || filename == NULL) {
+        return 0;
+    }
+
+    FILE *file = fopen(filename, "w");
+
+    if (file == NULL) {
+        return 0;
+    }
+
+    int success = fprintf(
+        file,
+        "THREE-ADDRESS CODE (QUADRUPLES)\n"
+        "---------------------------------------------\n"
+        "No.\tOperator\tArg1\tArg2\tResult\n"
+    ) >= 0;
+
+    for (size_t i = 0; success && i < program->count; i++) {
+        const Quadruple *quad = &program->items[i];
+
+        if (fprintf(file, "%zu\t%s\t\t%s\t%s\t%s\n",
+                    i + 1,
+                    quad->op,
+                    quad->arg1,
+                    quad->arg2,
+                    quad->result) < 0) {
+            success = 0;
+        }
+    }
+
+    if (fclose(file) != 0) {
+        success = 0;
+    }
+
+    return success;
+}
