@@ -6,10 +6,8 @@
 #include "../src/ir.h"
 
 /*
- * Test the infix-to-postfix conversion function.
- * Each test compares the actual result with the expected result.
+ * Test valid infix-to-postfix conversions.
  */
-
 int run_postfix_test(const char *infix, const char *expected)
 {
     char *actual = ir_generate_postfix(infix);
@@ -33,6 +31,25 @@ int run_postfix_test(const char *infix, const char *expected)
     return 1;
 }
 
+/*
+ * Test invalid expressions.
+ * Invalid expressions are expected to return NULL.
+ */
+int run_invalid_postfix_test(const char *infix)
+{
+    char *actual = ir_generate_postfix(infix);
+
+    if (actual == NULL) {
+        printf("PASS: Invalid expression rejected\n");
+        return 0;
+    }
+
+    printf("FAIL: Invalid expression was accepted: %s\n", infix);
+
+    free(actual);
+    return 1;
+}
+
 int main(void)
 {
     int failures = 0;
@@ -40,18 +57,32 @@ int main(void)
     printf("POSTFIX CONVERSION TESTS\n");
     printf("========================\n");
 
+    /* Basic arithmetic */
     failures += run_postfix_test("a + b", "a b +");
     failures += run_postfix_test("a + b * c", "a b c * +");
     failures += run_postfix_test("(a + b) * c", "a b + c *");
     failures += run_postfix_test("a - b / c", "a b c / -");
 
-    /* Test left-to-right associativity */
-failures += run_postfix_test("a - b - c", "a b - c -");
-failures += run_postfix_test("a / b * c", "a b / c *");
+    /* Operator associativity */
+    failures += run_postfix_test("a - b - c", "a b - c -");
+    failures += run_postfix_test("a / b * c", "a b / c *");
 
-/* Test nested and overriding parentheses */
-failures += run_postfix_test("a * (b + c)", "a b c + *");
-failures += run_postfix_test("((a + b) * (c - d))", "a b + c d - *");
+    /* Nested and overriding parentheses */
+    failures += run_postfix_test("a * (b + c)", "a b c + *");
+    failures += run_postfix_test(
+        "((a + b) * (c - d))",
+        "a b + c d - *"
+    );
+
+    /* Invalid expressions */
+    printf("\nINVALID EXPRESSION TESTS\n");
+    printf("========================\n");
+
+    failures += run_invalid_postfix_test("");
+    failures += run_invalid_postfix_test("a +");
+    failures += run_invalid_postfix_test("(a + b");
+    failures += run_invalid_postfix_test("a + b)");
+    failures += run_invalid_postfix_test("a * / b");
 
     printf("\n========================\n");
 
