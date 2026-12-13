@@ -1,0 +1,6 @@
+*.o
+*.exe
+ast_test
+src/parser.tab.c
+src/parser.tab.h
+src/lex.yy.c
