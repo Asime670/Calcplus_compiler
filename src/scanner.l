@@ -1,4 +1,8 @@
-/* scanner.l - CALC+ lexical analyser (owner: Member 2 - Asime Domitila) */
+/* scanner.l — CALC+ lexical analyser (Asime Domitila).
+   Flex turns this into yylex(). Each rule is a pattern and the token to return.
+   Keywords are listed before {ID}: same text, the earlier rule wins.
+   A longer match still beats a shorter one, so "integer" is a name, not "int".
+   Two-character operators (==, &&, ...) are listed before the single-character rule. */
 %{
 #include <stdlib.h>
 #include <string.h>

@@ -520,9 +520,13 @@ int yy_flex_debug = 0;
 #define YY_MORE_ADJ 0
 #define YY_RESTORE_YY_MORE_OFFSET
 char *yytext;
-#line 1 "src/scannar.l"
-/* scanner.l - CALC+ lexical analyser (owner: Member 2 - Asime Domitila) */
-#line 3 "src/scannar.l"
+#line 1 "src/scanner.l"
+/* scanner.l — CALC+ lexical analyser (Asime Domitila).
+   Flex turns this into yylex(). Each rule is a pattern and the token to return.
+   Keywords are listed before {ID}: same text, the earlier rule wins.
+   A longer match still beats a shorter one, so "integer" is a name, not "int".
+   Two-character operators (==, &&, ...) are listed before the single-character rule. */
+#line 7 "src/scanner.l"
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
@@ -533,11 +537,11 @@ char *yytext;
 
 /* give every token its line number so the parser can use @1.first_line */
 #define YY_USER_ACTION  yylloc.first_line = yylloc.last_line = yylineno;
-#line 537 "src/lex.yy.c"
+#line 541 "src/lex.yy.c"
 #define YY_NO_INPUT 1
 
 /* REGULAR EXPRESSIONS DEFINED*/
-#line 541 "src/lex.yy.c"
+#line 545 "src/lex.yy.c"
 
 #define INITIAL 0
 #define COMMENT 1
@@ -753,9 +757,9 @@ YY_DECL
 		}
 
 	{
-#line 26 "src/scannar.l"
+#line 30 "src/scanner.l"
 
-#line 759 "src/lex.yy.c"
+#line 763 "src/lex.yy.c"
 
 	while ( /*CONSTCOND*/1 )		/* loops until end-of-file is reached */
 		{
@@ -825,32 +829,32 @@ do_action:	/* This label is used only to access EOF actions. */
 case 1:
 /* rule 1 can match eol */
 YY_RULE_SETUP
-#line 27 "src/scannar.l"
+#line 31 "src/scanner.l"
 ;                         /* whitespace (yylineno counts \n) */
 	YY_BREAK
 case 2:
 YY_RULE_SETUP
-#line 28 "src/scannar.l"
+#line 32 "src/scanner.l"
 ;                         /* line comment */
 	YY_BREAK
 case 3:
 YY_RULE_SETUP
-#line 29 "src/scannar.l"
+#line 33 "src/scanner.l"
 { BEGIN(COMMENT); }
 	YY_BREAK
 case 4:
 YY_RULE_SETUP
-#line 30 "src/scannar.l"
+#line 34 "src/scanner.l"
 { BEGIN(INITIAL); }
 	YY_BREAK
 case 5:
 /* rule 5 can match eol */
 YY_RULE_SETUP
-#line 31 "src/scannar.l"
+#line 35 "src/scanner.l"
 ;
 	YY_BREAK
 case YY_STATE_EOF(COMMENT):
-#line 32 "src/scannar.l"
+#line 36 "src/scanner.l"
 { err_report(ERR_LEXICAL, yylineno, "unterminated /* comment");
                              BEGIN(INITIAL); return 0; }
 	YY_BREAK
@@ -858,67 +862,67 @@ case YY_STATE_EOF(COMMENT):
     'integer' still lexes as an ID because ID matches more characters (longest match). */
 case 6:
 YY_RULE_SETUP
-#line 37 "src/scannar.l"
+#line 41 "src/scanner.l"
 { return KW_INT; }
 	YY_BREAK
 case 7:
 YY_RULE_SETUP
-#line 38 "src/scannar.l"
+#line 42 "src/scanner.l"
 { return KW_FLOAT; }
 	YY_BREAK
 case 8:
 YY_RULE_SETUP
-#line 39 "src/scannar.l"
+#line 43 "src/scanner.l"
 { return KW_BOOL; }
 	YY_BREAK
 case 9:
 YY_RULE_SETUP
-#line 40 "src/scannar.l"
+#line 44 "src/scanner.l"
 { return KW_FUNC; }
 	YY_BREAK
 case 10:
 YY_RULE_SETUP
-#line 41 "src/scannar.l"
+#line 45 "src/scanner.l"
 { return KW_RETURN; }
 	YY_BREAK
 case 11:
 YY_RULE_SETUP
-#line 42 "src/scannar.l"
+#line 46 "src/scanner.l"
 { return KW_PRINT; }
 	YY_BREAK
 case 12:
 YY_RULE_SETUP
-#line 43 "src/scannar.l"
+#line 47 "src/scanner.l"
 { return KW_IF; }
 	YY_BREAK
 case 13:
 YY_RULE_SETUP
-#line 44 "src/scannar.l"
+#line 48 "src/scanner.l"
 { return KW_ELSE; }
 	YY_BREAK
 case 14:
 YY_RULE_SETUP
-#line 45 "src/scannar.l"
+#line 49 "src/scanner.l"
 { return KW_WHILE; }
 	YY_BREAK
 case 15:
 YY_RULE_SETUP
-#line 46 "src/scannar.l"
+#line 50 "src/scanner.l"
 { return KW_TRUE; }
 	YY_BREAK
 case 16:
 YY_RULE_SETUP
-#line 47 "src/scannar.l"
+#line 51 "src/scanner.l"
 { return KW_FALSE; }
 	YY_BREAK
 case 17:
 YY_RULE_SETUP
-#line 49 "src/scannar.l"
+#line 53 "src/scanner.l"
 { yylval.fval = strtod(yytext, NULL); return FLOAT_LIT; }
 	YY_BREAK
 case 18:
 YY_RULE_SETUP
-#line 50 "src/scannar.l"
+#line 54 "src/scanner.l"
 { errno = 0;
                              long v = strtol(yytext, NULL, 10);
                              if (errno == ERANGE || v > INT_MAX) {
@@ -929,61 +933,61 @@ YY_RULE_SETUP
 	YY_BREAK
 case 19:
 YY_RULE_SETUP
-#line 57 "src/scannar.l"
+#line 61 "src/scanner.l"
 { yylval.sval = strdup(yytext); return ID; }
 	YY_BREAK
 case 20:
 YY_RULE_SETUP
-#line 59 "src/scannar.l"
+#line 63 "src/scanner.l"
 { return EQ; }
 	YY_BREAK
 case 21:
 YY_RULE_SETUP
-#line 60 "src/scannar.l"
+#line 64 "src/scanner.l"
 { return NE; }
 	YY_BREAK
 case 22:
 YY_RULE_SETUP
-#line 61 "src/scannar.l"
+#line 65 "src/scanner.l"
 { return LE; }
 	YY_BREAK
 case 23:
 YY_RULE_SETUP
-#line 62 "src/scannar.l"
+#line 66 "src/scanner.l"
 { return GE; }
 	YY_BREAK
 case 24:
 YY_RULE_SETUP
-#line 63 "src/scannar.l"
+#line 67 "src/scanner.l"
 { return AND; }
 	YY_BREAK
 case 25:
 YY_RULE_SETUP
-#line 64 "src/scannar.l"
+#line 68 "src/scanner.l"
 { return OR; }
 	YY_BREAK
 case 26:
 YY_RULE_SETUP
-#line 65 "src/scannar.l"
+#line 69 "src/scanner.l"
 { return yytext[0]; }
 	YY_BREAK
 case 27:
 YY_RULE_SETUP
-#line 67 "src/scannar.l"
+#line 71 "src/scanner.l"
 { err_report(ERR_LEXICAL, yylineno,
                                         "unexpected '%s' (did you mean '%s%s'?)", yytext, yytext, yytext); }
 	YY_BREAK
 case 28:
 YY_RULE_SETUP
-#line 69 "src/scannar.l"
+#line 73 "src/scanner.l"
 { err_report(ERR_LEXICAL, yylineno, "illegal character '%s'", yytext); }
 	YY_BREAK
 case 29:
 YY_RULE_SETUP
-#line 70 "src/scannar.l"
+#line 74 "src/scanner.l"
 ECHO;
 	YY_BREAK
-#line 987 "src/lex.yy.c"
+#line 991 "src/lex.yy.c"
 case YY_STATE_EOF(INITIAL):
 	yyterminate();
 
@@ -1959,7 +1963,7 @@ void yyfree (void * ptr )
 
 #define YYTABLES_NAME "yytables"
 
-#line 70 "src/scannar.l"
+#line 74 "src/scanner.l"
 
 
 /* Human-readable token names, used by --tokens and the scanner unit test. */

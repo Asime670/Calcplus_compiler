@@ -1,0 +1,10 @@
+func int add(int a, int b) {
+  return a + b;
+}
+
+int x;
+x = 1 + 2 * 3;
+print add(x, 4);
+
+if (x > 0) print x; else print 0;
+while (x > 0) x = x - 1;
