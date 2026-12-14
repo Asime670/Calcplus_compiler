@@ -2,6 +2,7 @@
 #ifndef IR_H
 #define IR_H
 
+#include "ast.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
@@ -31,7 +32,7 @@ void ir_init(IRProgram *program);
 void ir_free(IRProgram *program);
 
 /* Temporary variable generation */
-void ir_new_temp(IRProgram *program, char *buffer, size_t size);
+int ir_new_temp(IRProgram *program, char *buffer, size_t size);
 
 /* Add a quadruple instruction */
 int ir_add_quad(
@@ -44,6 +45,48 @@ int ir_add_quad(
 
 /* Postfix generation */
 char *ir_generate_postfix(const char *infix);
+
+/*
+ * Generate Three-Address Code from an AST expression.
+ *
+ * Returns 1 on success and 0 on failure.
+ * result receives the final operand or temporary name.
+ */
+int ir_generate_expression(
+    IRProgram *program,
+    const ASTNode *node,
+    char *result,
+    size_t result_size
+);
+
+/*
+ * Generate TAC for an assignment statement.
+ *
+ * Example: total = a + b
+ *
+ * Returns 1 on success and 0 on failure.
+ */
+int ir_generate_assignment(
+    IRProgram *program,
+    const char *target,
+    const ASTNode *expression
+);
+
+/*
+ * Generate TAC for a print statement.
+ */
+int ir_generate_print(
+    IRProgram *program,
+    const ASTNode *expression
+);
+
+/*
+ * Generate TAC for a return statement.
+ */
+int ir_generate_return(
+    IRProgram *program,
+    const ASTNode *expression
+);
 
 /* Terminal output */
 void ir_print_postfix(const char *postfix);
