@@ -118,23 +118,6 @@ void ir_free(IRProgram *program)
  * -------------
  * Generates a unique temporary variable name.
  *
- * Temporary variables are used to store intermediate results
- * during expression translation.
- *
- * Example:
- *     t1 = a + b
- *     t2 = t1 * c
- *
- * program - IR program containing the temporary counter.
- * buffer  - Destination buffer for the generated name.
- * size    - Size of the destination buffer.
- */
-
-/*
- * ir_new_temp()
- * -------------
- * Generates a unique temporary variable name.
- *
  * Returns:
  *     1 if the temporary name was generated successfully.
  *     0 if an argument is invalid, the buffer is too small,
@@ -407,7 +390,6 @@ char *ir_generate_postfix(const char *infix)
         free(stack);
         return NULL;
     }
-
     output[0] = '\0';
 
     size_t output_len = 0;
@@ -730,15 +712,13 @@ void ir_print_quadruples(const IRProgram *program)
         return;
     }
 
-    if (program->count > 0 && program->items == NULL) {
-        printf("Invalid IR program storage.\n");
-        return;
-    }
+  if ((program->items == NULL && program->capacity != 0) ||
+    (program->items != NULL && program->capacity == 0) ||
+    program->count > program->capacity) {
 
-    if (program->count > program->capacity) {
-        printf("Invalid IR program capacity.\n");
-        return;
-    }
+    printf("Invalid IR program storage.\n");
+    return;
+}
 
     printf("\nTHREE-ADDRESS CODE (QUADRUPLES)\n");
     printf("---------------------------------------------\n");
@@ -842,6 +822,39 @@ int ir_write_quadruples(
  *
  * Recursively translates AST expressions into quadruples.
  */
+/* Check whether a binary operator is supported. */
+static int is_valid_binary_operator(const char *op)
+{
+    const char *operators[] = {
+        "+", "-", "*", "/", "%", "^",
+        "<", ">", "<=", ">=", "==", "!=",
+        "&&", "||"
+    };
+
+    if (op == NULL) {
+        return 0;
+    }
+
+    for (size_t i = 0;
+         i < sizeof(operators) / sizeof(operators[0]);
+         i++) {
+
+        if (strcmp(op, operators[i]) == 0) {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+/* Check whether a unary operator is supported. */
+static int is_valid_unary_operator(const char *op)
+{
+    return op != NULL &&
+           (strcmp(op, "-") == 0 ||
+            strcmp(op, "+") == 0 ||
+            strcmp(op, "!") == 0);
+}
 
 /*
  * Internal recursive expression generator.
@@ -906,15 +919,15 @@ static int ir_generate_expression_internal(
                 IR_MAX_OPERAND
             );
 
-        /* Binary expression */
+               /* Binary expression */
         case AST_BINARY_OP:
 
-            if (node->data.binary.operator == NULL ||
+            /* Reject unsupported operators or missing operands. */
+            if (!is_valid_binary_operator(node->data.binary.operator) ||
                 node->data.binary.left == NULL ||
                 node->data.binary.right == NULL) {
                 return 0;
             }
-
             /* Generate the left operand. */
             if (!ir_generate_expression_internal(
                     program,
@@ -955,10 +968,11 @@ static int ir_generate_expression_internal(
                 IR_MAX_OPERAND
             );
 
-        /* Unary expression */
+            /* Unary expression */
         case AST_UNARY_OP:
 
-            if (node->data.unary.operator == NULL ||
+            /* Reject unsupported operators or missing operands. */
+            if (!is_valid_unary_operator(node->data.unary.operator) ||
                 node->data.unary.operand == NULL) {
                 return 0;
             }
@@ -971,6 +985,7 @@ static int ir_generate_expression_internal(
                 return 0;
             }
 
+            /* Generate a temporary variable. */
             if (!ir_new_temp(
                     program,
                     temporary,
@@ -995,7 +1010,6 @@ static int ir_generate_expression_internal(
             );
 
         /* Function call */
-       
         case AST_FUNCTION_CALL: {
             char argument_count[32];
             int count = node->data.function_call.argument_count;
@@ -1103,221 +1117,36 @@ static int ir_generate_expression_internal(
 
 
 /*
- * ir_generate_expression()
- * ------------------------
- * Public interface for AST expression generation.
+ * PUBLIC EXPRESSION GENERATION
+ * ============================
  *
- * Generates quadruples recursively from an AST expression.
- *
- * If generation fails, all quadruples and temporary counter
- * changes made during this call are rolled back.
- *
- * Returns:
- *     1 on success.
- *     0 on failure.
+ * Generates Three-Address Code from an AST expression.
  */
 int ir_generate_expression(
     IRProgram *program,
     const ASTNode *node,
     char *result,
-    size_t result_size)
-{
+    size_t result_size
+) {
     if (result != NULL && result_size > 0) {
         result[0] = '\0';
     }
 
-    if (program == NULL || node == NULL ||
-        result == NULL || result_size == 0) {
-        return 0;
-    }
-    /*
- * Generate Three-Address Code for an assignment.
- *
- * Example:
- *     total = a + b
- *
- * Generated TAC:
- *     t1 = a + b
- *     total = t1
- */
-int ir_generate_assignment(
-    IRProgram *program,
-    const char *target,
-    const ASTNode *expression
-) {
-    char value[IR_MAX_OPERAND];
-
-    size_t previous_count;
-    unsigned int previous_temp;
-
-    /* Validate the assignment inputs. */
     if (program == NULL ||
-        target == NULL ||
-        target[0] == '\0' ||
-        expression == NULL) {
-        return 0;
-    }
-  
-    /*
- * Generate Three-Address Code for a print statement.
- *
- * Example:
- *     print(a + b)
- *
- * Generated TAC:
- *     t1 = a + b
- *     print t1
- */
-int ir_generate_print(
-    IRProgram *program,
-    const ASTNode *expression
-) {
-    char value[IR_MAX_OPERAND];
-
-    size_t previous_count;
-    unsigned int previous_temp;
-
-    /* Validate input. */
-    if (program == NULL || expression == NULL) {
+        node == NULL ||
+        result == NULL ||
+        result_size == 0) {
         return 0;
     }
 
-    /* Save current IR state for rollback. */
-    previous_count = program->count;
-    previous_temp = program->next_temp;
-
-    /* Generate TAC for the expression being printed. */
-    if (!ir_generate_expression(
-            program,
-            expression,
-            value,
-            sizeof(value))) {
-
-        program->count = previous_count;
-        program->next_temp = previous_temp;
-
-        return 0;
-    }
-
-    /* Generate the print instruction. */
-    if (!ir_add_quad(
-            program,
-            "print",
-            value,
-            "",
-            "")) {
-
-        program->count = previous_count;
-        program->next_temp = previous_temp;
-
-        return 0;
-    }
-
-    return 1;
-}
-
-/*
- * Generate Three-Address Code for a return statement.
- *
- * Example:
- *     return a + b
- *
- * Generated TAC:
- *     t1 = a + b
- *     return t1
- */
-int ir_generate_return(
-    IRProgram *program,
-    const ASTNode *expression
-) {
-    char value[IR_MAX_OPERAND];
-
-    size_t previous_count;
-    unsigned int previous_temp;
-
-    /* Validate input. */
-    if (program == NULL || expression == NULL) {
-        return 0;
-    }
-
-    /* Save the current IR state for rollback. */
-    previous_count = program->count;
-    previous_temp = program->next_temp;
-
-    /* Generate TAC for the return expression. */
-    if (!ir_generate_expression(
-            program,
-            expression,
-            value,
-            sizeof(value))) {
-
-        program->count = previous_count;
-        program->next_temp = previous_temp;
-
-        return 0;
-    }
-
-    /* Generate the return instruction. */
-    if (!ir_add_quad(
-            program,
-            "return",
-            value,
-            "",
-            "")) {
-
-        program->count = previous_count;
-        program->next_temp = previous_temp;
-
-        return 0;
-    }
-
-    return 1;
-}
-    /* Save the current IR state for rollback. */
-    previous_count = program->count;
-    previous_temp = program->next_temp;
-
-    /* Generate TAC for the right-hand expression. */
-    if (!ir_generate_expression(
-            program,
-            expression,
-            value,
-            sizeof(value))) {
-
-        program->count = previous_count;
-        program->next_temp = previous_temp;
-
-        return 0;
-    }
-
-    /* Store the assignment instruction. */
-    if (!ir_add_quad(
-            program,
-            "=",
-            value,
-            "",
-            target)) {
-
-        program->count = previous_count;
-        program->next_temp = previous_temp;
-
-        return 0;
-    }
-
-    return 1;
-}
-
-    /* Reject inconsistent IR storage. */
-       if ((program->items == NULL && program->capacity != 0) ||
+    /* Validate the IR storage structure. */
+    if ((program->items == NULL && program->capacity != 0) ||
         (program->items != NULL && program->capacity == 0) ||
         program->count > program->capacity) {
         return 0;
     }
 
-    /*
-     * Save the current state so it can be restored
-     * if any part of expression generation fails.
-     */
+    /* Save the current state for rollback. */
     size_t original_count = program->count;
     unsigned int original_next_temp = program->next_temp;
 
@@ -1333,7 +1162,6 @@ int ir_generate_return(
         return 0;
     }
 
-    /* Copy the final result into the caller's buffer. */
     if (!copy_field(
             result,
             generated_result,
@@ -1347,4 +1175,160 @@ int ir_generate_return(
 
     return 1;
 }
-            
+
+
+/*
+ * ASSIGNMENT GENERATION
+ * ====================
+ *
+ * Example:
+ *     total = a + b
+ *
+ * Generated TAC:
+ *     (+, a, b, t1)
+ *     (=, t1, , total)
+ */
+int ir_generate_assignment(
+    IRProgram *program,
+    const char *target,
+    const ASTNode *expression
+) {
+    char value[IR_MAX_OPERAND];
+
+    if (program == NULL ||
+        target == NULL ||
+        target[0] == '\0' ||
+        expression == NULL) {
+        return 0;
+    }
+
+    size_t previous_count = program->count;
+    unsigned int previous_temp = program->next_temp;
+
+    if (!ir_generate_expression(
+            program,
+            expression,
+            value,
+            sizeof(value))) {
+
+        program->count = previous_count;
+        program->next_temp = previous_temp;
+        return 0;
+    }
+
+    if (!ir_add_quad(
+            program,
+            "=",
+            value,
+            "",
+            target)) {
+
+        program->count = previous_count;
+        program->next_temp = previous_temp;
+        return 0;
+    }
+
+    return 1;
+}
+
+
+/*
+ * PRINT GENERATION
+ * ================
+ *
+ * Example:
+ *     print(a + b)
+ *
+ * Generated TAC:
+ *     (+, a, b, t1)
+ *     (print, t1, , )
+ */
+int ir_generate_print(
+    IRProgram *program,
+    const ASTNode *expression
+) {
+    char value[IR_MAX_OPERAND];
+
+    if (program == NULL || expression == NULL) {
+        return 0;
+    }
+
+    size_t previous_count = program->count;
+    unsigned int previous_temp = program->next_temp;
+
+    if (!ir_generate_expression(
+            program,
+            expression,
+            value,
+            sizeof(value))) {
+
+        program->count = previous_count;
+        program->next_temp = previous_temp;
+        return 0;
+    }
+
+    if (!ir_add_quad(
+            program,
+            "print",
+            value,
+            "",
+            "")) {
+
+        program->count = previous_count;
+        program->next_temp = previous_temp;
+        return 0;
+    }
+
+    return 1;
+}
+
+
+/*
+ * RETURN GENERATION
+ * =================
+ *
+ * Example:
+ *     return a + b
+ *
+ * Generated TAC:
+ *     (+, a, b, t1)
+ *     (return, t1, , )
+ */
+int ir_generate_return(
+    IRProgram *program,
+    const ASTNode *expression
+) {
+    char value[IR_MAX_OPERAND];
+
+    if (program == NULL || expression == NULL) {
+        return 0;
+    }
+
+    size_t previous_count = program->count;
+    unsigned int previous_temp = program->next_temp;
+
+    if (!ir_generate_expression(
+            program,
+            expression,
+            value,
+            sizeof(value))) {
+
+        program->count = previous_count;
+        program->next_temp = previous_temp;
+        return 0;
+    }
+
+    if (!ir_add_quad(
+            program,
+            "return",
+            value,
+            "",
+            "")) {
+
+        program->count = previous_count;
+        program->next_temp = previous_temp;
+        return 0;
+    }
+
+    return 1;
+}

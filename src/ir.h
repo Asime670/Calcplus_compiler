@@ -4,7 +4,6 @@
 
 #include "ast.h"
 #include <stdio.h>
-#include <stdlib.h>
 #include <stddef.h>
 
 /* Maximum sizes for IR fields */
@@ -59,30 +58,19 @@ int ir_generate_expression(
     size_t result_size
 );
 
-/*
- * Generate TAC for an assignment statement.
- *
- * Example: total = a + b
- *
- * Returns 1 on success and 0 on failure.
- */
+
+/* Assignment, print and return generation */
 int ir_generate_assignment(
     IRProgram *program,
     const char *target,
     const ASTNode *expression
 );
 
-/*
- * Generate TAC for a print statement.
- */
 int ir_generate_print(
     IRProgram *program,
     const ASTNode *expression
 );
 
-/*
- * Generate TAC for a return statement.
- */
 int ir_generate_return(
     IRProgram *program,
     const ASTNode *expression

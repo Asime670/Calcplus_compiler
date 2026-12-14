@@ -74,6 +74,23 @@ int main(void)
         "a b + c d - *"
     );
 
+
+    /* Exponentiation and operator associativity */
+    failures += run_postfix_test("a ^ b ^ c", "a b c ^ ^");
+
+    /* Unary operators */
+    failures += run_postfix_test("-a ^ b", "a b ^ u-");
+    failures += run_postfix_test("a ^ -b", "a b u- ^");
+    failures += run_postfix_test("a + -b", "a b u- +");
+    failures += run_postfix_test("--a", "a u- u-");
+
+    /* Boolean expressions */
+    failures += run_postfix_test("!(a && b)", "a b && !");
+    failures += run_postfix_test(
+        "a <= b || c != d",
+        "a b <= c d != ||"
+    );
+
     /* Invalid expressions */
     printf("\nINVALID EXPRESSION TESTS\n");
     printf("========================\n");
@@ -83,6 +100,13 @@ int main(void)
     failures += run_invalid_postfix_test("(a + b");
     failures += run_invalid_postfix_test("a + b)");
     failures += run_invalid_postfix_test("a * / b");
+
+    failures += run_invalid_postfix_test("()");
+    failures += run_invalid_postfix_test("a b");
+    failures += run_invalid_postfix_test("a &&");
+    failures += run_invalid_postfix_test("a + * b");
+    failures += run_invalid_postfix_test("a < = b");
+
 
     printf("\n========================\n");
 
