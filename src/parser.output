@@ -1,0 +1,1887 @@
+Grammar
+
+    0 $accept: program $end
+
+    1 program: reset_state external_list
+
+    2 reset_state: ε
+
+    3 external_list: ε
+    4              | external_list external
+
+    5 external: variable_declaration
+    6         | function_definition
+
+    7 type_spec: "int"
+    8          | "float"
+    9          | "bool"
+
+   10 variable_declaration: type_spec "identifier" initializer_opt ';'
+
+   11 initializer_opt: ε
+   12                | '=' expression
+
+   13 function_definition: "func" type_spec "identifier" '(' parameter_list_opt ')' block
+
+   14 parameter_list_opt: ε
+   15                   | parameter_list
+
+   16 parameter_list: parameter
+   17               | parameter_list ',' parameter
+
+   18 parameter: type_spec "identifier"
+
+   19 block: '{' statement_list '}'
+
+   20 statement_list: ε
+   21               | statement_list statement
+
+   22 statement: block
+   23          | variable_declaration
+   24          | expression ';'
+   25          | "print" '(' expression ')' ';'
+   26          | "return" expression ';'
+   27          | "if" condition statement
+   28          | "if" condition statement "else" statement
+   29          | "while" condition statement
+   30          | ';'
+
+   31 condition: '(' expression ')'
+
+   32 expression: primary
+   33           | expression '=' expression
+   34           | expression "||" expression
+   35           | expression "&&" expression
+   36           | expression "==" expression
+   37           | expression "!=" expression
+   38           | expression '<' expression
+   39           | expression "<=" expression
+   40           | expression '>' expression
+   41           | expression ">=" expression
+   42           | expression '+' expression
+   43           | expression '-' expression
+   44           | expression '*' expression
+   45           | expression '/' expression
+   46           | expression '%' expression
+   47           | '-' expression
+   48           | '!' expression
+
+   49 primary: "integer literal"
+   50        | "floating-point literal"
+   51        | "true"
+   52        | "false"
+   53        | "identifier" '(' argument_list_opt ')'
+   54        | "identifier"
+   55        | '(' expression ')'
+
+   56 argument_list_opt: ε
+   57                  | argument_list
+
+   58 argument_list: expression
+   59              | argument_list ',' expression
+
+
+Terminals, with rules where they appear
+
+    $end (0) 0
+    '!' (33) 48
+    '%' (37) 46
+    '(' (40) 13 25 31 53 55
+    ')' (41) 13 25 31 53 55
+    '*' (42) 44
+    '+' (43) 42
+    ',' (44) 17 59
+    '-' (45) 43 47
+    '/' (47) 45
+    ';' (59) 10 24 25 26 30
+    '<' (60) 38
+    '=' (61) 12 33
+    '>' (62) 40
+    '{' (123) 19
+    '}' (125) 19
+    error (256)
+    "integer literal" <ival> (258) 49
+    "floating-point literal" <fval> (259) 50
+    "identifier" <sval> (260) 10 13 18 53 54
+    "int" (261) 7
+    "float" (262) 8
+    "bool" (263) 9
+    "func" (264) 13
+    "return" (265) 26
+    "print" (266) 25
+    "if" (267) 27 28
+    "else" (268) 28
+    "while" (269) 29
+    "true" (270) 51
+    "false" (271) 52
+    "==" (272) 36
+    "!=" (273) 37
+    "<=" (274) 39
+    ">=" (275) 41
+    "&&" (276) 35
+    "||" (277) 34
+    UMINUS (278)
+    UNOT (279)
+    IF_WITHOUT_ELSE (280)
+
+
+Nonterminals, with rules where they appear
+
+    $accept (41)
+        on left: 0
+    program (42)
+        on left: 1
+        on right: 0
+    reset_state (43)
+        on left: 2
+        on right: 1
+    external_list (44)
+        on left: 3 4
+        on right: 1 4
+    external (45)
+        on left: 5 6
+        on right: 4
+    type_spec (46)
+        on left: 7 8 9
+        on right: 10 13 18
+    variable_declaration (47)
+        on left: 10
+        on right: 5 23
+    initializer_opt <node> (48)
+        on left: 11 12
+        on right: 10
+    function_definition (49)
+        on left: 13
+        on right: 6
+    parameter_list_opt (50)
+        on left: 14 15
+        on right: 13
+    parameter_list (51)
+        on left: 16 17
+        on right: 15 17
+    parameter (52)
+        on left: 18
+        on right: 16 17
+    block (53)
+        on left: 19
+        on right: 13 22
+    statement_list (54)
+        on left: 20 21
+        on right: 19 21
+    statement (55)
+        on left: 22 23 24 25 26 27 28 29 30
+        on right: 21 27 28 29
+    condition (56)
+        on left: 31
+        on right: 27 28 29
+    expression <node> (57)
+        on left: 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48
+        on right: 12 24 25 26 31 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 55 58 59
+    primary <node> (58)
+        on left: 49 50 51 52 53 54 55
+        on right: 32
+    argument_list_opt <node> (59)
+        on left: 56 57
+        on right: 53
+    argument_list <node> (60)
+        on left: 58 59
+        on right: 57 59
+
+
+State 0
+
+    0 $accept: • program $end
+
+    $default  reduce using rule 2 (reset_state)
+
+    program      go to state 1
+    reset_state  go to state 2
+
+
+State 1
+
+    0 $accept: program • $end
+
+    $end  shift, and go to state 3
+
+
+State 2
+
+    1 program: reset_state • external_list
+
+    $default  reduce using rule 3 (external_list)
+
+    external_list  go to state 4
+
+
+State 3
+
+    0 $accept: program $end •
+
+    $default  accept
+
+
+State 4
+
+    1 program: reset_state external_list •
+    4 external_list: external_list • external
+
+    "int"    shift, and go to state 5
+    "float"  shift, and go to state 6
+    "bool"   shift, and go to state 7
+    "func"   shift, and go to state 8
+
+    $default  reduce using rule 1 (program)
+
+    external              go to state 9
+    type_spec             go to state 10
+    variable_declaration  go to state 11
+    function_definition   go to state 12
+
+
+State 5
+
+    7 type_spec: "int" •
+
+    $default  reduce using rule 7 (type_spec)
+
+
+State 6
+
+    8 type_spec: "float" •
+
+    $default  reduce using rule 8 (type_spec)
+
+
+State 7
+
+    9 type_spec: "bool" •
+
+    $default  reduce using rule 9 (type_spec)
+
+
+State 8
+
+   13 function_definition: "func" • type_spec "identifier" '(' parameter_list_opt ')' block
+
+    "int"    shift, and go to state 5
+    "float"  shift, and go to state 6
+    "bool"   shift, and go to state 7
+
+    type_spec  go to state 13
+
+
+State 9
+
+    4 external_list: external_list external •
+
+    $default  reduce using rule 4 (external_list)
+
+
+State 10
+
+   10 variable_declaration: type_spec • "identifier" initializer_opt ';'
+
+    "identifier"  shift, and go to state 14
+
+
+State 11
+
+    5 external: variable_declaration •
+
+    $default  reduce using rule 5 (external)
+
+
+State 12
+
+    6 external: function_definition •
+
+    $default  reduce using rule 6 (external)
+
+
+State 13
+
+   13 function_definition: "func" type_spec • "identifier" '(' parameter_list_opt ')' block
+
+    "identifier"  shift, and go to state 15
+
+
+State 14
+
+   10 variable_declaration: type_spec "identifier" • initializer_opt ';'
+
+    '='  shift, and go to state 16
+
+    $default  reduce using rule 11 (initializer_opt)
+
+    initializer_opt  go to state 17
+
+
+State 15
+
+   13 function_definition: "func" type_spec "identifier" • '(' parameter_list_opt ')' block
+
+    '('  shift, and go to state 18
+
+
+State 16
+
+   12 initializer_opt: '=' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 27
+    primary     go to state 28
+
+
+State 17
+
+   10 variable_declaration: type_spec "identifier" initializer_opt • ';'
+
+    ';'  shift, and go to state 29
+
+
+State 18
+
+   13 function_definition: "func" type_spec "identifier" '(' • parameter_list_opt ')' block
+
+    "int"    shift, and go to state 5
+    "float"  shift, and go to state 6
+    "bool"   shift, and go to state 7
+
+    $default  reduce using rule 14 (parameter_list_opt)
+
+    type_spec           go to state 30
+    parameter_list_opt  go to state 31
+    parameter_list      go to state 32
+    parameter           go to state 33
+
+
+State 19
+
+   49 primary: "integer literal" •
+
+    $default  reduce using rule 49 (primary)
+
+
+State 20
+
+   50 primary: "floating-point literal" •
+
+    $default  reduce using rule 50 (primary)
+
+
+State 21
+
+   53 primary: "identifier" • '(' argument_list_opt ')'
+   54        | "identifier" •
+
+    '('  shift, and go to state 34
+
+    $default  reduce using rule 54 (primary)
+
+
+State 22
+
+   51 primary: "true" •
+
+    $default  reduce using rule 51 (primary)
+
+
+State 23
+
+   52 primary: "false" •
+
+    $default  reduce using rule 52 (primary)
+
+
+State 24
+
+   47 expression: '-' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 35
+    primary     go to state 28
+
+
+State 25
+
+   55 primary: '(' • expression ')'
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 36
+    primary     go to state 28
+
+
+State 26
+
+   48 expression: '!' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 37
+    primary     go to state 28
+
+
+State 27
+
+   12 initializer_opt: '=' expression •
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    $default  reduce using rule 12 (initializer_opt)
+
+
+State 28
+
+   32 expression: primary •
+
+    $default  reduce using rule 32 (expression)
+
+
+State 29
+
+   10 variable_declaration: type_spec "identifier" initializer_opt ';' •
+
+    $default  reduce using rule 10 (variable_declaration)
+
+
+State 30
+
+   18 parameter: type_spec • "identifier"
+
+    "identifier"  shift, and go to state 52
+
+
+State 31
+
+   13 function_definition: "func" type_spec "identifier" '(' parameter_list_opt • ')' block
+
+    ')'  shift, and go to state 53
+
+
+State 32
+
+   15 parameter_list_opt: parameter_list •
+   17 parameter_list: parameter_list • ',' parameter
+
+    ','  shift, and go to state 54
+
+    $default  reduce using rule 15 (parameter_list_opt)
+
+
+State 33
+
+   16 parameter_list: parameter •
+
+    $default  reduce using rule 16 (parameter_list)
+
+
+State 34
+
+   53 primary: "identifier" '(' • argument_list_opt ')'
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    $default  reduce using rule 56 (argument_list_opt)
+
+    expression         go to state 55
+    primary            go to state 28
+    argument_list_opt  go to state 56
+    argument_list      go to state 57
+
+
+State 35
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+   47           | '-' expression •
+
+    $default  reduce using rule 47 (expression)
+
+
+State 36
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+   55 primary: '(' expression • ')'
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+    ')'   shift, and go to state 58
+
+
+State 37
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+   48           | '!' expression •
+
+    $default  reduce using rule 48 (expression)
+
+
+State 38
+
+   36 expression: expression "==" • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 59
+    primary     go to state 28
+
+
+State 39
+
+   37 expression: expression "!=" • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 60
+    primary     go to state 28
+
+
+State 40
+
+   39 expression: expression "<=" • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 61
+    primary     go to state 28
+
+
+State 41
+
+   41 expression: expression ">=" • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 62
+    primary     go to state 28
+
+
+State 42
+
+   35 expression: expression "&&" • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 63
+    primary     go to state 28
+
+
+State 43
+
+   34 expression: expression "||" • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 64
+    primary     go to state 28
+
+
+State 44
+
+   33 expression: expression '=' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 65
+    primary     go to state 28
+
+
+State 45
+
+   38 expression: expression '<' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 66
+    primary     go to state 28
+
+
+State 46
+
+   40 expression: expression '>' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 67
+    primary     go to state 28
+
+
+State 47
+
+   42 expression: expression '+' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 68
+    primary     go to state 28
+
+
+State 48
+
+   43 expression: expression '-' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 69
+    primary     go to state 28
+
+
+State 49
+
+   44 expression: expression '*' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 70
+    primary     go to state 28
+
+
+State 50
+
+   45 expression: expression '/' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 71
+    primary     go to state 28
+
+
+State 51
+
+   46 expression: expression '%' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 72
+    primary     go to state 28
+
+
+State 52
+
+   18 parameter: type_spec "identifier" •
+
+    $default  reduce using rule 18 (parameter)
+
+
+State 53
+
+   13 function_definition: "func" type_spec "identifier" '(' parameter_list_opt ')' • block
+
+    '{'  shift, and go to state 73
+
+    block  go to state 74
+
+
+State 54
+
+   17 parameter_list: parameter_list ',' • parameter
+
+    "int"    shift, and go to state 5
+    "float"  shift, and go to state 6
+    "bool"   shift, and go to state 7
+
+    type_spec  go to state 30
+    parameter  go to state 75
+
+
+State 55
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+   58 argument_list: expression •
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    $default  reduce using rule 58 (argument_list)
+
+
+State 56
+
+   53 primary: "identifier" '(' argument_list_opt • ')'
+
+    ')'  shift, and go to state 76
+
+
+State 57
+
+   57 argument_list_opt: argument_list •
+   59 argument_list: argument_list • ',' expression
+
+    ','  shift, and go to state 77
+
+    $default  reduce using rule 57 (argument_list_opt)
+
+
+State 58
+
+   55 primary: '(' expression ')' •
+
+    $default  reduce using rule 55 (primary)
+
+
+State 59
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   36           | expression "==" expression •
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    "=="  error (nonassociative)
+    "!="  error (nonassociative)
+
+    $default  reduce using rule 36 (expression)
+
+
+State 60
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   37           | expression "!=" expression •
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    "=="  error (nonassociative)
+    "!="  error (nonassociative)
+
+    $default  reduce using rule 37 (expression)
+
+
+State 61
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   39           | expression "<=" expression •
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    '+'  shift, and go to state 47
+    '-'  shift, and go to state 48
+    '*'  shift, and go to state 49
+    '/'  shift, and go to state 50
+    '%'  shift, and go to state 51
+
+    "<="  error (nonassociative)
+    ">="  error (nonassociative)
+    '<'   error (nonassociative)
+    '>'   error (nonassociative)
+
+    $default  reduce using rule 39 (expression)
+
+
+State 62
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   41           | expression ">=" expression •
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    '+'  shift, and go to state 47
+    '-'  shift, and go to state 48
+    '*'  shift, and go to state 49
+    '/'  shift, and go to state 50
+    '%'  shift, and go to state 51
+
+    "<="  error (nonassociative)
+    ">="  error (nonassociative)
+    '<'   error (nonassociative)
+    '>'   error (nonassociative)
+
+    $default  reduce using rule 41 (expression)
+
+
+State 63
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   35           | expression "&&" expression •
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    $default  reduce using rule 35 (expression)
+
+
+State 64
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   34           | expression "||" expression •
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    $default  reduce using rule 34 (expression)
+
+
+State 65
+
+   33 expression: expression • '=' expression
+   33           | expression '=' expression •
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    $default  reduce using rule 33 (expression)
+
+
+State 66
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   38           | expression '<' expression •
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    '+'  shift, and go to state 47
+    '-'  shift, and go to state 48
+    '*'  shift, and go to state 49
+    '/'  shift, and go to state 50
+    '%'  shift, and go to state 51
+
+    "<="  error (nonassociative)
+    ">="  error (nonassociative)
+    '<'   error (nonassociative)
+    '>'   error (nonassociative)
+
+    $default  reduce using rule 38 (expression)
+
+
+State 67
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   40           | expression '>' expression •
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    '+'  shift, and go to state 47
+    '-'  shift, and go to state 48
+    '*'  shift, and go to state 49
+    '/'  shift, and go to state 50
+    '%'  shift, and go to state 51
+
+    "<="  error (nonassociative)
+    ">="  error (nonassociative)
+    '<'   error (nonassociative)
+    '>'   error (nonassociative)
+
+    $default  reduce using rule 40 (expression)
+
+
+State 68
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   42           | expression '+' expression •
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    '*'  shift, and go to state 49
+    '/'  shift, and go to state 50
+    '%'  shift, and go to state 51
+
+    $default  reduce using rule 42 (expression)
+
+
+State 69
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   43           | expression '-' expression •
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    '*'  shift, and go to state 49
+    '/'  shift, and go to state 50
+    '%'  shift, and go to state 51
+
+    $default  reduce using rule 43 (expression)
+
+
+State 70
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   44           | expression '*' expression •
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    $default  reduce using rule 44 (expression)
+
+
+State 71
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   45           | expression '/' expression •
+   46           | expression • '%' expression
+
+    $default  reduce using rule 45 (expression)
+
+
+State 72
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+   46           | expression '%' expression •
+
+    $default  reduce using rule 46 (expression)
+
+
+State 73
+
+   19 block: '{' • statement_list '}'
+
+    $default  reduce using rule 20 (statement_list)
+
+    statement_list  go to state 78
+
+
+State 74
+
+   13 function_definition: "func" type_spec "identifier" '(' parameter_list_opt ')' block •
+
+    $default  reduce using rule 13 (function_definition)
+
+
+State 75
+
+   17 parameter_list: parameter_list ',' parameter •
+
+    $default  reduce using rule 17 (parameter_list)
+
+
+State 76
+
+   53 primary: "identifier" '(' argument_list_opt ')' •
+
+    $default  reduce using rule 53 (primary)
+
+
+State 77
+
+   59 argument_list: argument_list ',' • expression
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 79
+    primary     go to state 28
+
+
+State 78
+
+   19 block: '{' statement_list • '}'
+   21 statement_list: statement_list • statement
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "int"                     shift, and go to state 5
+    "float"                   shift, and go to state 6
+    "bool"                    shift, and go to state 7
+    "return"                  shift, and go to state 80
+    "print"                   shift, and go to state 81
+    "if"                      shift, and go to state 82
+    "while"                   shift, and go to state 83
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    ';'                       shift, and go to state 84
+    '('                       shift, and go to state 25
+    '{'                       shift, and go to state 73
+    '}'                       shift, and go to state 85
+    '!'                       shift, and go to state 26
+
+    type_spec             go to state 10
+    variable_declaration  go to state 86
+    block                 go to state 87
+    statement             go to state 88
+    expression            go to state 89
+    primary               go to state 28
+
+
+State 79
+
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+   59 argument_list: argument_list ',' expression •
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+
+    $default  reduce using rule 59 (argument_list)
+
+
+State 80
+
+   26 statement: "return" • expression ';'
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 90
+    primary     go to state 28
+
+
+State 81
+
+   25 statement: "print" • '(' expression ')' ';'
+
+    '('  shift, and go to state 91
+
+
+State 82
+
+   27 statement: "if" • condition statement
+   28          | "if" • condition statement "else" statement
+
+    '('  shift, and go to state 92
+
+    condition  go to state 93
+
+
+State 83
+
+   29 statement: "while" • condition statement
+
+    '('  shift, and go to state 92
+
+    condition  go to state 94
+
+
+State 84
+
+   30 statement: ';' •
+
+    $default  reduce using rule 30 (statement)
+
+
+State 85
+
+   19 block: '{' statement_list '}' •
+
+    $default  reduce using rule 19 (block)
+
+
+State 86
+
+   23 statement: variable_declaration •
+
+    $default  reduce using rule 23 (statement)
+
+
+State 87
+
+   22 statement: block •
+
+    $default  reduce using rule 22 (statement)
+
+
+State 88
+
+   21 statement_list: statement_list statement •
+
+    $default  reduce using rule 21 (statement_list)
+
+
+State 89
+
+   24 statement: expression • ';'
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+    ';'   shift, and go to state 95
+
+
+State 90
+
+   26 statement: "return" expression • ';'
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+    ';'   shift, and go to state 96
+
+
+State 91
+
+   25 statement: "print" '(' • expression ')' ';'
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 97
+    primary     go to state 28
+
+
+State 92
+
+   31 condition: '(' • expression ')'
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    '('                       shift, and go to state 25
+    '!'                       shift, and go to state 26
+
+    expression  go to state 98
+    primary     go to state 28
+
+
+State 93
+
+   27 statement: "if" condition • statement
+   28          | "if" condition • statement "else" statement
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "int"                     shift, and go to state 5
+    "float"                   shift, and go to state 6
+    "bool"                    shift, and go to state 7
+    "return"                  shift, and go to state 80
+    "print"                   shift, and go to state 81
+    "if"                      shift, and go to state 82
+    "while"                   shift, and go to state 83
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    ';'                       shift, and go to state 84
+    '('                       shift, and go to state 25
+    '{'                       shift, and go to state 73
+    '!'                       shift, and go to state 26
+
+    type_spec             go to state 10
+    variable_declaration  go to state 86
+    block                 go to state 87
+    statement             go to state 99
+    expression            go to state 89
+    primary               go to state 28
+
+
+State 94
+
+   29 statement: "while" condition • statement
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "int"                     shift, and go to state 5
+    "float"                   shift, and go to state 6
+    "bool"                    shift, and go to state 7
+    "return"                  shift, and go to state 80
+    "print"                   shift, and go to state 81
+    "if"                      shift, and go to state 82
+    "while"                   shift, and go to state 83
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    ';'                       shift, and go to state 84
+    '('                       shift, and go to state 25
+    '{'                       shift, and go to state 73
+    '!'                       shift, and go to state 26
+
+    type_spec             go to state 10
+    variable_declaration  go to state 86
+    block                 go to state 87
+    statement             go to state 100
+    expression            go to state 89
+    primary               go to state 28
+
+
+State 95
+
+   24 statement: expression ';' •
+
+    $default  reduce using rule 24 (statement)
+
+
+State 96
+
+   26 statement: "return" expression ';' •
+
+    $default  reduce using rule 26 (statement)
+
+
+State 97
+
+   25 statement: "print" '(' expression • ')' ';'
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+    ')'   shift, and go to state 101
+
+
+State 98
+
+   31 condition: '(' expression • ')'
+   33 expression: expression • '=' expression
+   34           | expression • "||" expression
+   35           | expression • "&&" expression
+   36           | expression • "==" expression
+   37           | expression • "!=" expression
+   38           | expression • '<' expression
+   39           | expression • "<=" expression
+   40           | expression • '>' expression
+   41           | expression • ">=" expression
+   42           | expression • '+' expression
+   43           | expression • '-' expression
+   44           | expression • '*' expression
+   45           | expression • '/' expression
+   46           | expression • '%' expression
+
+    "=="  shift, and go to state 38
+    "!="  shift, and go to state 39
+    "<="  shift, and go to state 40
+    ">="  shift, and go to state 41
+    "&&"  shift, and go to state 42
+    "||"  shift, and go to state 43
+    '='   shift, and go to state 44
+    '<'   shift, and go to state 45
+    '>'   shift, and go to state 46
+    '+'   shift, and go to state 47
+    '-'   shift, and go to state 48
+    '*'   shift, and go to state 49
+    '/'   shift, and go to state 50
+    '%'   shift, and go to state 51
+    ')'   shift, and go to state 102
+
+
+State 99
+
+   27 statement: "if" condition statement •
+   28          | "if" condition statement • "else" statement
+
+    "else"  shift, and go to state 103
+
+    $default  reduce using rule 27 (statement)
+
+
+State 100
+
+   29 statement: "while" condition statement •
+
+    $default  reduce using rule 29 (statement)
+
+
+State 101
+
+   25 statement: "print" '(' expression ')' • ';'
+
+    ';'  shift, and go to state 104
+
+
+State 102
+
+   31 condition: '(' expression ')' •
+
+    $default  reduce using rule 31 (condition)
+
+
+State 103
+
+   28 statement: "if" condition statement "else" • statement
+
+    "integer literal"         shift, and go to state 19
+    "floating-point literal"  shift, and go to state 20
+    "identifier"              shift, and go to state 21
+    "int"                     shift, and go to state 5
+    "float"                   shift, and go to state 6
+    "bool"                    shift, and go to state 7
+    "return"                  shift, and go to state 80
+    "print"                   shift, and go to state 81
+    "if"                      shift, and go to state 82
+    "while"                   shift, and go to state 83
+    "true"                    shift, and go to state 22
+    "false"                   shift, and go to state 23
+    '-'                       shift, and go to state 24
+    ';'                       shift, and go to state 84
+    '('                       shift, and go to state 25
+    '{'                       shift, and go to state 73
+    '!'                       shift, and go to state 26
+
+    type_spec             go to state 10
+    variable_declaration  go to state 86
+    block                 go to state 87
+    statement             go to state 105
+    expression            go to state 89
+    primary               go to state 28
+
+
+State 104
+
+   25 statement: "print" '(' expression ')' ';' •
+
+    $default  reduce using rule 25 (statement)
+
+
+State 105
+
+   28 statement: "if" condition statement "else" statement •
+
+    $default  reduce using rule 28 (statement)
