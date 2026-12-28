@@ -613,6 +613,6 @@ size_t opt_optimize(IRProgram *program)
     total += opt_constant_folding(program);
     total += opt_algebraic_identity(program);
 
-    
+    return total;
 }
 
