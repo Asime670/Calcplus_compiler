@@ -365,3 +365,59 @@ void opt_print_cfg(const ControlFlowGraph *cfg)
     }
 }
 
+/* -------------------------------------------------
+   CONSTANT FOLDING
+   ------------------------------------------------- */
+
+size_t opt_constant_folding(IRProgram *program)
+{
+    size_t i;
+    size_t optimizations = 0;
+
+    if (program == NULL)
+        return 0;
+
+    for (i = 0; i < program->count; i++) {
+        Quadruple *q = &program->items[i];
+
+        double a;
+        double b;
+        double result;
+        char buffer[IR_MAX_OPERAND];
+
+        /* Both operands must be numeric constants. */
+        if (!is_number(q->arg1, &a) ||
+            !is_number(q->arg2, &b))
+            continue;
+
+        if (strcmp(q->op, "+") == 0) {
+            result = a + b;
+        }
+        else if (strcmp(q->op, "-") == 0) {
+            result = a - b;
+        }
+        else if (strcmp(q->op, "*") == 0) {
+            result = a * b;
+        }
+        else if (strcmp(q->op, "/") == 0) {
+            if (b == 0.0)
+                continue;
+
+            result = a / b;
+        }
+        else {
+            continue;
+        }
+
+        if (!isfinite(result))
+            continue;
+
+        snprintf(buffer, sizeof(buffer), "%.15g", result);
+
+        make_assignment(q, buffer);
+        optimizations++;
+    }
+
+    return optimizations;
+}
+
