@@ -61,4 +61,3 @@ static void make_assignment(Quadruple *q, const char *value)
     snprintf(q->arg1, sizeof(q->arg1), "%s", value);
     q->arg2[0] = '\0';
 }
-
