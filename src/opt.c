@@ -510,4 +510,109 @@ size_t opt_algebraic_identity(IRProgram *program)
     return optimizations;
 }
 
+/* -------------------------------------------------
+   ALGEBRAIC IDENTITY OPTIMISATION
+   ------------------------------------------------- */
+
+size_t opt_algebraic_identity(IRProgram *program)
+{
+    size_t i;
+    size_t optimizations = 0;
+
+    if (program == NULL)
+        return 0;
+
+    for (i = 0; i < program->count; i++) {
+        Quadruple *q = &program->items[i];
+
+        double a;
+        double b;
+
+        int first_is_number = is_number(q->arg1, &a);
+        int second_is_number = is_number(q->arg2, &b);
+
+        /* x + 0 = x */
+        if (strcmp(q->op, "+") == 0 &&
+            second_is_number && b == 0.0) {
+
+            make_assignment(q, q->arg1);
+            optimizations++;
+        }
+
+        /* 0 + x = x */
+        else if (strcmp(q->op, "+") == 0 &&
+                 first_is_number && a == 0.0) {
+
+            make_assignment(q, q->arg2);
+            optimizations++;
+        }
+
+        /* x - 0 = x */
+        else if (strcmp(q->op, "-") == 0 &&
+                 second_is_number && b == 0.0) {
+
+            make_assignment(q, q->arg1);
+            optimizations++;
+        }
+
+        /* x * 1 = x */
+        else if (strcmp(q->op, "*") == 0 &&
+                 second_is_number && b == 1.0) {
+
+            make_assignment(q, q->arg1);
+            optimizations++;
+        }
+
+        /* 1 * x = x */
+        else if (strcmp(q->op, "*") == 0 &&
+                 first_is_number && a == 1.0) {
+
+            make_assignment(q, q->arg2);
+            optimizations++;
+        }
+
+        /* x * 0 = 0 */
+        else if (strcmp(q->op, "*") == 0 &&
+                 second_is_number && b == 0.0) {
+
+            make_assignment(q, "0");
+            optimizations++;
+        }
+
+        /* 0 * x = 0 */
+        else if (strcmp(q->op, "*") == 0 &&
+                 first_is_number && a == 0.0) {
+
+            make_assignment(q, "0");
+            optimizations++;
+        }
+
+        /* x / 1 = x */
+        else if (strcmp(q->op, "/") == 0 &&
+                 second_is_number && b == 1.0) {
+
+            make_assignment(q, q->arg1);
+            optimizations++;
+        }
+    }
+
+    return optimizations;
+}
+
+/* -------------------------------------------------
+   COMPLETE OPTIMISATION PROCESS
+   ------------------------------------------------- */
+
+size_t opt_optimize(IRProgram *program)
+{
+    size_t total = 0;
+
+    if (program == NULL)
+        return 0;
+
+    total += opt_constant_folding(program);
+    total += opt_algebraic_identity(program);
+
+    
+}
 
